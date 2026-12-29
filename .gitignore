@@ -1,0 +1,11 @@
+# Never put a build here: anyone can download it from a public repo.
+*.dmg
+*.pkg
+*.zip
+*.tar.gz
+*.msi
+*.exe
+*.app/
+release/
+dist/
+.DS_Store

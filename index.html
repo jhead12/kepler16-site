@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kepler-16 — a desktop app for MPC users</title>
+<meta name="description" content="Kepler-16 is a Mac app for MPC users on firmware 3.11 or later: build a kit on your computer, send it to the MPC, and keep the pads numbered the same. Coming soon.">
+<link rel="canonical" href="https://getkepler16.com/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://getkepler16.com/">
+<meta property="og:title" content="Kepler-16 — a desktop app for MPC users">
+<meta property="og:description" content="Build a kit on your computer, send it to the MPC. Coming soon for Mac.">
+<meta property="og:image" content="https://getkepler16.com/app-icon.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="app-icon.png">
+<link rel="apple-touch-icon" href="app-icon.png">
+<style>
+  :root{
+    --bg:#0e0f13; --panel:#171920; --line:#2a2d37; --ink:#e9e7e2; --dim:#a3a5ad;
+    --amber:#f0a93b; --teal:#6fd3c7;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;
+    overflow-wrap:break-word}
+  main,footer{max-width:720px;margin:0 auto;padding:0 22px}
+  a{color:var(--teal)}
+  .top{display:flex;align-items:center;gap:12px;padding:22px 0 0}
+  .top img{width:40px;height:40px;border-radius:9px;display:block}
+  .brand{font:700 13px ui-monospace,Menlo,monospace;color:var(--amber);
+    letter-spacing:.14em;text-transform:uppercase}
+  .pads{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:30px 0 22px}
+  .pads i{aspect-ratio:1;border-radius:7px;background:#23252d;border-bottom:3px solid var(--c);
+    box-shadow:0 8px 16px -10px var(--c);animation:pop .9s cubic-bezier(.2,.9,.3,1.4) backwards}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.pads i{animation:none}}
+  h1{font-size:clamp(32px,7.4vw,50px);line-height:1.08;letter-spacing:-.02em;margin:10px 0 14px}
+  h1 em{font-style:normal;color:var(--amber)}
+  .lede{font-size:clamp(17px,2.4vw,19px);color:#cfcdc7;margin:0 0 22px;max-width:34em}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:26px 0 8px}
+  .soon{display:inline-block;font:800 17px/1 system-ui,sans-serif;padding:17px 26px;border-radius:10px;
+    background:#4a4d57;color:#b9bbc3;cursor:not-allowed;border:0}
+  .platform{font-size:14px;color:var(--dim);margin:0}
+  .platform strong{color:var(--ink);font-weight:600}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:6px 22px 12px;margin:20px 0}
+  h2{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.13em;text-transform:uppercase;
+    color:var(--teal);margin:18px 0 6px}
+  ul{padding-left:20px;margin:0 0 8px}
+  li{margin:0 0 12px}
+  li strong{color:#fff;font-weight:650}
+  .fine{font-size:14px;color:var(--dim)}
+  footer{font-size:13px;color:#8d8f98;border-top:1px solid var(--line);
+    margin-top:34px;padding-top:16px;padding-bottom:52px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <img src="app-icon.png" alt="" width="40" height="40">
+    <span class="brand">Jeldon Music · Kepler-16</span>
+  </div>
+
+  <div class="pads" aria-hidden="true">
+    <i style="--c:#e8452c;animation-delay:.02s"></i><i style="--c:#f07b2c;animation-delay:.06s"></i><i style="--c:#f0a93b;animation-delay:.10s"></i><i style="--c:#d8d23c;animation-delay:.14s"></i><i style="--c:#63c36b;animation-delay:.18s"></i><i style="--c:#3cc0c8;animation-delay:.22s"></i><i style="--c:#4a7fe0;animation-delay:.26s"></i><i style="--c:#9a63d8;animation-delay:.30s"></i>
+    <i style="--c:#e8452c;animation-delay:.34s"></i><i style="--c:#f07b2c;animation-delay:.38s"></i><i style="--c:#f0a93b;animation-delay:.42s"></i><i style="--c:#d8d23c;animation-delay:.46s"></i><i style="--c:#63c36b;animation-delay:.50s"></i><i style="--c:#3cc0c8;animation-delay:.54s"></i><i style="--c:#4a7fe0;animation-delay:.58s"></i><i style="--c:#9a63d8;animation-delay:.62s"></i>
+  </div>
+
+  <h1>Your MPC kits, built <em>on your computer</em></h1>
+  <p class="lede">Kepler-16 talks to your MPC over your network. Build a kit here, press <strong>Send to MPC</strong>, and its sounds land on the same pads. Nothing is written to the MPC until you press the button.</p>
+
+  <div class="cta">
+    <span class="soon">Coming soon for Mac</span>
+  </div>
+  <p class="platform"><strong>Mac (Apple Silicon)</strong> first build in progress. MPC firmware 3.11 or later. Windows, iPhone and Android are not available.</p>
+
+  <section>
+    <h2>What it does</h2>
+    <ul>
+      <li><strong>Browse the MPC from the desktop.</strong> See the MPC's sounds and projects over its network file sharing, and copy what you want to your computer.</li>
+      <li><strong>Kits arrive on the same pads.</strong> Send a listed drum kit to MPC 3 and its sounds land on the pads they came from. Pad volume, tuning, filter, choke groups and trigger settings do not carry over.</li>
+      <li><strong>Tails that sustain.</strong> Save a kit with a tail loop, hold the pad, and the end of the chop repeats until you let go.</li>
+      <li><strong>A sample page for your kit.</strong> Save a kit with a web page that shows its pads, artwork and sound list, and plays in a browser.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Before you buy</h2>
+    <ul>
+      <li>Back up your MPC and its drive first, and test on copies.</li>
+      <li>For MPC firmware 3.11 or later. Tested on the MPC Live II only.</li>
+      <li>Early software, sold as it is. It only writes to the MPC when you press <strong>Send to MPC</strong>.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  Made by Jeldon Music. Not affiliated with or endorsed by Akai or inMusic. MPC is a trademark of its owner.
+</footer>
+</body>
+</html>
