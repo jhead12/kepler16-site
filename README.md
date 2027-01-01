@@ -5,6 +5,8 @@ this repository's `main` branch (root). Files here are public.
 
     index.html     the landing page
     app-icon.png   favicon and social image
+    demo.html      the free browser demo of the app (built in kepler16-web-demo, then copied here)
+    demo-kit.html  an example of the sample page the app saves with a kit
     CNAME          the custom domain (getkepler16.com)
     .nojekyll      serve the files as they are; no Jekyll build
     404.html       sends unknown paths back to the landing page
