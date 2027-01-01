@@ -2126,6 +2126,11 @@ button.pt-pad[aria-pressed="false"] { text-decoration: line-through; opacity: .3
 #mic::backdrop { background:#000a; }
 #mic > div { display:grid; gap:12px; } #mic h2, #mic p { margin:0; } #mic progress { width:100%; accent-color:var(--accent); }
 #mic .row3 { display:flex; gap:8px; flex-wrap:wrap; }
+#mic-from { display:flex; gap:8px; align-items:center; } #mic-device { flex:1; min-width:0; }
+#mic-strips { display:grid; gap:6px; } #mic-strips:empty, #mic-stereo-row[hidden] { display:none; }
+.mic-strip { display:grid; grid-template-columns:52px 1fr 44px auto; gap:4px 8px; align-items:center; font-size:12px; }
+.mic-strip meter { grid-column:1 / -1; width:100%; height:8px; }
+.mic-strip input { min-width:0; width:100%; } .mic-strip button[aria-pressed=true] { background:var(--accent); color:var(--on-accent); }
 #designer .fields { display:grid; gap:6px; align-items:center; }
 #designer .row3, #upgrade .row3 { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
 #intro { position:fixed; inset:0; z-index:500; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; background:radial-gradient(circle at 50% 42%,#23232b,#09090c 70%); color:#fff; transition:opacity .35s; }
@@ -2768,9 +2773,12 @@ After changing pads, save the kit again first.">Open in MPC</button><button id="
 <dialog id="mic" aria-labelledby="mic-title"><div>
   <h2 id="mic-title">Record your own sounds</h2>
   <p>Each take goes on the next empty pad. Your recordings stay on your device: nothing is uploaded.</p>
+  <label id="mic-from">Input <select id="mic-device"><option value="">Default microphone</option></select></label>
+  <div id="mic-strips" aria-label="Input mixer"></div>
+  <label id="mic-stereo-row" hidden><input id="mic-stereo" type="checkbox"> Record in stereo (odd inputs left, even inputs right)</label>
   <progress id="mic-time" max="10" value="0" aria-label="Recording time"></progress>
   <p id="mic-note" role="status"></p>
-  <div class="row3"><button id="mic-go">● Record</button><button id="mic-empty">Empty the pads first</button><button id="mic-close">Done</button></div>
+  <div class="row3"><button id="mic-check">Check levels</button><button id="mic-go">● Record</button><button id="mic-empty">Empty the pads first</button><button id="mic-close">Done</button></div>
 </div></dialog>
 <dialog id="upgrade"><div>
   <h2 id="upTitle"></h2><img id="upImage" alt="" hidden><p id="upLine"></p>
@@ -3669,33 +3677,102 @@ async function addFiles(files) {
   $("status").textContent = `Added ${added} of your sounds.` + (unread ? ` ${unread} could not be read.` : "") + (over ? ` ${over} skipped: the free limit is ${LIMIT} sounds, 20 MB each.` : "");
   track("demo_own_sounds", added);
 }
-/* ---- Recording from the microphone, a few seconds a take, onto the next empty pad ---- */
+/* ---- Recording from the microphone or an audio interface, a few seconds a take, onto the next empty pad ---- */
 const TAKE = 10; // seconds
 let recorder = null, micTimer = 0, takes = 0, micAsking = false;
+let input = null, meterFrame = 0; // the open input and its mixer
 const micSay = (words) => ($("mic-note").textContent = words);
-const micIdle = () => { clearInterval(micTimer); recorder = null; $("mic-go").textContent = "● Record"; $("mic-go").disabled = $("mic-empty").disabled = false; };
-$("kit-record").onclick = () => { stopBeat(); silence(); $("mic-time").value = 0; micSay(`Up to ${TAKE} seconds a take.`); $("mic").showModal(); };
-$("mic-go").onclick = async () => {
-  if (recorder) return recorder.stop();
-  if (micAsking) return;
-  if (own.length >= LIMIT) return micSay(`That is the free limit of ${LIMIT} sounds.`);
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return micSay("This browser can't record here. Try Chrome or Safari, on the website.");
+const micIdle = () => { clearInterval(micTimer); recorder = null; $("mic-go").textContent = "● Record"; $("mic-empty").disabled = $("mic-device").disabled = $("mic-stereo").disabled = false; };
+// Each input has its own level, mute and meter; what is recorded is the mix of them.
+const strips = []; // { level, mute }, kept while the page is open
+function route() {
+  if (!input) return;
+  const stereo = $("mic-stereo").checked && input.gains.length > 1;
+  input.merger.disconnect(); input.merger = audio.createChannelMerger(2);
+  input.gains.forEach((gain, i) => {
+    gain.disconnect(); gain.connect(input.meters[i]);
+    // Mono goes straight to the recorder: through the two-sided merger it would come out at half level.
+    if (stereo) gain.connect(input.merger, 0, i % 2); else gain.connect(input.out);
+    gain.gain.value = strips[i].mute ? 0 : strips[i].level / 100;
+  });
+  input.out.channelCount = stereo ? 2 : 1;
+  input.merger.connect(input.out);
+}
+function drawStrips() {
+  $("mic-strips").textContent = "";
+  input.gains.forEach((_, i) => {
+    const strip = strips[i] ||= { level: 100, mute: false };
+    const value = make("output", { textContent: `${strip.level}%` }), meter = make("meter", { min: 0, max: 1, low: 0.7, high: 0.9, optimum: 0.3, value: 0 });
+    const level = make("input", { type: "range", min: 0, max: 200, value: strip.level, oninput: (e) => { strip.level = +e.target.value; value.textContent = `${strip.level}%`; route(); } });
+    level.setAttribute("aria-label", `Input ${i + 1} level`); meter.setAttribute("aria-label", `Input ${i + 1} meter`);
+    const mute = make("button", { type: "button", textContent: "Mute", onclick: () => { strip.mute = !strip.mute; mute.setAttribute("aria-pressed", strip.mute); route(); } });
+    mute.setAttribute("aria-pressed", strip.mute);
+    $("mic-strips").append(make("div", { className: "mic-strip" }, make("span", { textContent: `Input ${i + 1}` }), level, value, mute, meter));
+  });
+  $("mic-stereo-row").hidden = input.gains.length < 2;
+}
+function micMeters() {
+  if (!input) return;
+  const meters = $("mic-strips").querySelectorAll("meter");
+  input.meters.forEach((analyser, i) => {
+    const data = new Float32Array(analyser.fftSize); analyser.getFloatTimeDomainData(data);
+    let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v));
+    // Decibels from -60 to 0, so quiet sounds still show.
+    if (meters[i]) meters[i].value = Math.max(0, 1 + Math.log10(peak || 1e-9) / 3);
+  });
+  meterFrame = requestAnimationFrame(micMeters);
+}
+function closeInput() {
+  cancelAnimationFrame(meterFrame);
+  input?.stream.getTracks().forEach((t) => t.stop());
+  input?.source.disconnect(); input = null;
+  $("mic-strips").textContent = ""; $("mic-stereo-row").hidden = true;
+}
+async function listDevices() {
+  const found = (await navigator.mediaDevices.enumerateDevices?.() ?? []).filter((d) => d.kind === "audioinput" && d.deviceId && d.deviceId !== "default");
+  const picked = input?.stream.getAudioTracks()[0].getSettings().deviceId ?? "";
+  $("mic-device").replaceChildren(new Option("Default microphone", ""), ...found.map((d, i) => new Option(d.label || `Input device ${i + 1}`, d.deviceId)));
+  $("mic-device").value = found.some((d) => d.deviceId === picked) ? picked : "";
+}
+// Asks for the input once; it stays open, with its meters, until the panel is closed.
+async function openInput() {
+  if (input) return true;
+  if (micAsking) return false;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { micSay("This browser can't record here. Try Chrome or Safari, on the website."); return false; }
   let stream;
   micAsking = true; micSay("Allow the microphone to start.");
-  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch (e) { return micSay(e.name === "NotAllowedError" ? "The microphone was not allowed. You can allow it in the browser's address bar." : "No microphone was found."); }
+  const id = $("mic-device").value;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 32 }, ...(id && { deviceId: { exact: id } }) } }); }
+  catch (e) { micSay(e.name === "NotAllowedError" ? "The microphone was not allowed. You can allow it in the browser's address bar." : "No microphone was found."); return false; }
   finally { micAsking = false; }
-  const release = () => stream.getTracks().forEach((t) => t.stop());
-  if (!$("mic").open) return release(); // closed while the browser was asking
   await audio.resume();
-  const parts = [], take = new MediaRecorder(stream);
+  if (!$("mic").open || input) { stream.getTracks().forEach((t) => t.stop()); return false; } // closed while the browser was asking
+  const count = Math.min(32, stream.getAudioTracks()[0].getSettings().channelCount || 1);
+  const source = audio.createMediaStreamSource(stream), splitter = audio.createChannelSplitter(count), out = audio.createMediaStreamDestination();
+  source.connect(splitter);
+  const gains = Array.from({ length: count }, (_, i) => { const gain = audio.createGain(); splitter.connect(gain, i); return gain; });
+  input = { stream, source, splitter, gains, out, merger: audio.createChannelMerger(2), meters: gains.map(() => audio.createAnalyser()) };
+  drawStrips(); route(); micMeters();
+  await listDevices();
+  micSay(`${count} input${count > 1 ? "s" : ""} open. Set the levels, then record up to ${TAKE} seconds.`);
+  return true;
+}
+$("kit-record").onclick = () => { stopBeat(); silence(); $("mic-time").value = 0; micSay(`Up to ${TAKE} seconds a take.`); $("mic").showModal(); };
+$("mic-check").onclick = openInput;
+$("mic-stereo").onchange = route;
+$("mic-device").onchange = () => { const open = !!input; closeInput(); if (open) openInput(); };
+$("mic-go").onclick = async () => {
+  if (recorder) return recorder.stop();
+  if (own.length >= LIMIT) return micSay(`That is the free limit of ${LIMIT} sounds.`);
+  if (!(await openInput())) return;
+  const parts = [], take = new MediaRecorder(input.out.stream);
   take.ondataavailable = (e) => parts.push(e.data);
   take.onstop = async () => {
-    release(); const keep = !take.dropped; micIdle();
+    const keep = !take.dropped; micIdle();
     if (keep) await keepTake(new Blob(parts, { type: take.mimeType }));
   };
   recorder = take; take.start();
-  $("mic-go").textContent = "■ Stop"; $("mic-empty").disabled = true;
+  $("mic-go").textContent = "■ Stop"; $("mic-empty").disabled = $("mic-device").disabled = $("mic-stereo").disabled = true;
   const from = performance.now();
   micTimer = setInterval(() => {
     const t = (performance.now() - from) / 1000;
@@ -3736,7 +3813,7 @@ async function keepTake(blob) {
 }
 $("mic-empty").onclick = () => { newKit(); micSay("The pads are empty."); };
 $("mic-close").onclick = () => $("mic").close();
-$("mic").addEventListener("close", () => { if (recorder?.state === "recording") { recorder.dropped = true; recorder.stop(); } });
+$("mic").addEventListener("close", () => { if (recorder?.state === "recording") { recorder.dropped = true; recorder.stop(); } closeInput(); });
 
 $("add-local").onclick = () => {
   const r = $("add-local").getBoundingClientRect();
