@@ -1320,6 +1320,7 @@ kit.on("pad" | "note" | "knob", (event) => { })    kit.connectMidi()`;
     #studio { display: grid; gap: 8px; }
     #studio .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     #studio label { display: grid; gap: 2px; font-size: 11px; min-width: 0; }
+    #studio label[hidden] { display: none; }
     #studio input, #studio select, #studio textarea { font: inherit; color: inherit; background: var(--face); border: 1px solid #8886; border-radius: 6px; padding: 4px 6px; min-width: 0; }
     #studio textarea { font: 11px/1.5 ui-monospace, Menlo, monospace; height: 260px; width: 100%; box-sizing: border-box; white-space: pre; }
     #studio canvas { justify-self: center; max-width: 100%; max-height: 60vh; background: #000; border-radius: 8px; }
@@ -1335,7 +1336,7 @@ kit.on("pad" | "note" | "knob", (event) => { })    kit.connectMidi()`;
     <label>Shape <select id="studio-size"><option value="wide">Wide 16:9 (YouTube)</option><option value="tall">Tall 9:16 (Reels, TikTok)</option><option value="square">Square 1:1</option></select></label>
     <label>Seconds <input id="studio-seconds" type="number" min="5" max="600" value="15"></label>
     <label>Artist photo <input id="studio-photo" type="file" accept="image/*"></label>
-    <label>Your track <input id="studio-song" type="file" accept="audio/*"></label>
+    <label hidden>Your track (if your video has no sound) <input id="studio-song" type="file" accept="audio/*"></label>
     <label>Your own video, if already made <input id="studio-film" type="file" accept="video/*"></label>
   </div>
   <div class="bar"><button id="studio-preview">Preview</button><button id="studio-record">Record video</button><button id="studio-stop">Stop</button><small id="studio-status" role="status"></small></div>
@@ -1394,8 +1395,10 @@ kit.on("pad" | "note" | "knob", (event) => { })    kit.connectMidi()`;
       const video = await new AsyncFunction("kit", "info", $("studio-code").value)(sdk, info);
       if (!video?.preview) return say("The code must end with: return v;");
       const told = (t, end) => say(`${record ? "Recording" : "Playing"} ${Math.floor(t)} of ${Math.round(end)} s`);
-      if (record) say((await video.record(`${info.artist || kit.name} - ${info.title} intro`, told)) ? "Saved to your downloads." : "Stopped. Nothing was saved.");
-      else { await video.preview(told); say(""); }
+      if (!record) { await video.preview(told); return say(""); }
+      if (!(await video.record(`${info.artist || kit.name} - ${info.title} intro`, told))) return say("Stopped. Nothing was saved.");
+      $("studio-song").parentElement.hidden = false; // offered once there is a finished recording
+      say("Saved to your downloads.");
     } catch (e) {
       say(`${e.name}: ${e.message}`);
     }
